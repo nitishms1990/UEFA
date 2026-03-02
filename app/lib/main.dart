@@ -87,44 +87,41 @@ class _LoginScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                height: 140,
-                width: 140,
+                height: 160,
+                width: 160,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(32),
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Colors.white.withOpacity(0.25),
-                      Colors.white.withOpacity(0.12),
+                      Colors.white.withOpacity(0.28),
+                      Colors.white.withOpacity(0.10),
                     ],
                   ),
-                  border: Border.all(color: Colors.white.withOpacity(0.3)),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.45),
+                    width: 1.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.yesCyan.withOpacity(0.2),
-                      blurRadius: 35,
+                      color: AppTheme.yesCyan.withOpacity(0.35),
+                      blurRadius: 40,
+                      spreadRadius: 2,
                       offset: const Offset(0, 12),
                     ),
                     BoxShadow(
-                      color: Colors.white.withOpacity(0.1),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
+                      color: Colors.white.withOpacity(0.08),
+                      blurRadius: 16,
+                      offset: const Offset(0, -4),
                     ),
                   ],
                 ),
-                child: Container(
-                  margin: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    color: Colors.white.withOpacity(0.15),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Image.asset(
-                      'UEFA.png',
-                      fit: BoxFit.contain,
-                    ),
+                child: Padding(
+                  padding: const EdgeInsets.all(22),
+                  child: Image.asset(
+                    'UEFA.png',
+                    fit: BoxFit.contain,
                   ),
                 ),
               ),
@@ -208,6 +205,222 @@ class _LoginCard extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _EmailOtpSheet extends StatefulWidget {
+  const _EmailOtpSheet({
+    required this.authService,
+    required this.onLogin,
+  });
+
+  final AuthService authService;
+  final Future<bool> Function(Future<UserProfile> Function()) onLogin;
+
+  @override
+  State<_EmailOtpSheet> createState() => _EmailOtpSheetState();
+}
+
+class _EmailOtpSheetState extends State<_EmailOtpSheet> {
+  late final TextEditingController _emailController;
+  late final TextEditingController _codeController;
+
+  bool _codeSent = false;
+  bool _isSendingCode = false;
+  bool _isVerifying = false;
+  String? _statusMessage;
+  bool _statusIsError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController();
+    _codeController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  bool _isValidEmail(String value) {
+    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+    return emailRegex.hasMatch(value);
+  }
+
+  Future<void> _sendCode() async {
+    final email = _emailController.text.trim();
+    if (!_isValidEmail(email)) {
+      setState(() {
+        _statusMessage = 'Enter a valid email address to receive the code.';
+        _statusIsError = true;
+      });
+      return;
+    }
+    setState(() {
+      _isSendingCode = true;
+      _statusMessage = null;
+    });
+    try {
+      await widget.authService.sendEmailCode(email);
+      if (!mounted) return;
+      setState(() {
+        _codeSent = true;
+        _statusMessage = 'Code sent to $email. Check your inbox.';
+        _statusIsError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _statusMessage = 'Failed to send code: $error';
+        _statusIsError = true;
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSendingCode = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _verify() async {
+    final email = _emailController.text.trim();
+    final code = _codeController.text.trim();
+    if (!_isValidEmail(email) || code.isEmpty) {
+      setState(() {
+        _statusMessage = 'Enter both email and the 6-digit code.';
+        _statusIsError = true;
+      });
+      return;
+    }
+    setState(() {
+      _isVerifying = true;
+      _statusMessage = null;
+    });
+    final success = await widget.onLogin(
+      () => widget.authService.loginWithEmailOtp(email: email, code: code),
+    );
+    if (!mounted) return;
+    if (success) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _statusMessage = 'Verification failed. Double-check the code and try again.';
+        _statusIsError = true;
+        _isVerifying = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 24,
+        right: 24,
+        top: 24,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Login with Email OTP',
+                  style: Theme.of(context)
+                      .textTheme
+                      .displayMedium
+                      ?.copyWith(fontSize: 20),
+                ),
+              ),
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close, color: Colors.white70),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Step 1 · Send yourself a one-time code.',
+            style: Theme.of(context)
+                .textTheme
+                .labelMedium
+                ?.copyWith(color: Colors.white70),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              labelText: 'Email address',
+              filled: true,
+              fillColor: Color(0xFF1C1C2B),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _isSendingCode ? null : _sendCode,
+              child: _isSendingCode
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(_codeSent ? 'Resend Code' : 'Send Code'),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Step 2 · Enter the 6-digit code from your inbox.',
+            style: Theme.of(context)
+                .textTheme
+                .labelMedium
+                ?.copyWith(color: Colors.white70),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _codeController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Verification code',
+              filled: true,
+              fillColor: Color(0xFF1C1C2B),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _isVerifying ? null : _verify,
+              child: _isVerifying
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Verify & Continue'),
+            ),
+          ),
+          if (_statusMessage != null) ...[
+            const SizedBox(height: 16),
+            Text(
+              _statusMessage!,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: _statusIsError ? Colors.redAccent : Colors.greenAccent,
+                  ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -484,17 +697,10 @@ class _MarketHomePageState extends State<MarketHomePage> {
       final profile = await action();
       if (!mounted) return false;
       context.read<UserProvider>().setUser(profile);
-      
-      // Defer refresh until after the current frame to avoid rebuilding during modal close
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _refresh();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Login Successful')),
-          );
-        }
-      });
-      
+      _refresh();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Login Successful')),
+      );
       return true;
     } on DatabaseBusyException catch (_) {
       if (!mounted) return false;
@@ -514,224 +720,18 @@ class _MarketHomePageState extends State<MarketHomePage> {
   }
 
   Future<void> _showEmailOtpSheet() async {
-    final emailController = TextEditingController();
-    final codeController = TextEditingController();
-    var codeSent = false;
-    var isSendingCode = false;
-    var isVerifying = false;
-    String? statusMessage;
-    var statusIsError = false;
-    var isModalActive = true;
-
-    UserProfile? profile;
-    try {
-      profile = await showModalBottomSheet<UserProfile>(
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF0F0F1A),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 24,
-            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
-          ),
-          child: StatefulBuilder(
-            builder: (modalContext, setModalState) {
-              void safeSetState(void Function() fn) {
-                if (isModalActive && sheetContext.mounted) {
-                  setModalState(fn);
-                }
-              }
-
-              Future<void> sendCode() async {
-                final email = emailController.text.trim();
-                if (!_isValidEmail(email)) {
-                  safeSetState(() {
-                    statusMessage = 'Enter a valid email address to receive the code.';
-                    statusIsError = true;
-                  });
-                  return;
-                }
-                safeSetState(() {
-                  isSendingCode = true;
-                  statusMessage = null;
-                });
-                try {
-                  await _authService.sendEmailCode(email);
-                  safeSetState(() {
-                    codeSent = true;
-                    statusMessage = 'Code sent to $email. Check your inbox.';
-                    statusIsError = false;
-                  });
-                } catch (error) {
-                  safeSetState(() {
-                    statusMessage = 'Failed to send code: $error';
-                    statusIsError = true;
-                  });
-                } finally {
-                  safeSetState(() {
-                    isSendingCode = false;
-                  });
-                }
-              }
-
-              Future<void> verify() async {
-                final email = emailController.text.trim();
-                final code = codeController.text.trim();
-                if (!_isValidEmail(email) || code.isEmpty) {
-                  safeSetState(() {
-                    statusMessage = 'Enter both email and the 6-digit code.';
-                    statusIsError = true;
-                  });
-                  return;
-                }
-                safeSetState(() {
-                  isVerifying = true;
-                  statusMessage = null;
-                });
-                try {
-                  final result = await _authService.loginWithEmailOtp(email: email, code: code);
-                  isModalActive = false;
-                  if (sheetContext.mounted) {
-                    Navigator.of(sheetContext).pop(result);
-                  }
-                } on DatabaseBusyException catch (_) {
-                  safeSetState(() {
-                    statusMessage = 'Database Busy: Please try again in a moment.';
-                    statusIsError = true;
-                    isVerifying = false;
-                  });
-                } catch (error) {
-                  safeSetState(() {
-                    statusMessage = 'Verification failed. Double-check the code and try again.';
-                    statusIsError = true;
-                    isVerifying = false;
-                  });
-                }
-              }
-
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Login with Email OTP',
-                          style: Theme.of(modalContext)
-                              .textTheme
-                              .displayMedium
-                              ?.copyWith(fontSize: 20),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () {
-                          isModalActive = false;
-                          Navigator.of(sheetContext).pop();
-                        },
-                        icon: const Icon(Icons.close, color: Colors.white70),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Step 1 · Send yourself a one-time code.',
-                    style: Theme.of(modalContext)
-                        .textTheme
-                        .labelMedium
-                        ?.copyWith(color: Colors.white70),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email address',
-                      filled: true,
-                      fillColor: Color(0xFF1C1C2B),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: isSendingCode ? null : sendCode,
-                      child: isSendingCode
-                          ? const SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(codeSent ? 'Resend Code' : 'Send Code'),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Step 2 · Enter the 6-digit code from your inbox.',
-                    style: Theme.of(modalContext)
-                        .textTheme
-                        .labelMedium
-                        ?.copyWith(color: Colors.white70),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: codeController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Verification code',
-                      filled: true,
-                      fillColor: Color(0xFF1C1C2B),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: isVerifying ? null : verify,
-                      child: isVerifying
-                          ? const SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Verify & Continue'),
-                    ),
-                  ),
-                  if (statusMessage != null) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      statusMessage!,
-                      style: Theme.of(modalContext).textTheme.labelMedium?.copyWith(
-                            color: statusIsError ? Colors.redAccent : Colors.greenAccent,
-                          ),
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
-        );
-      },
+      builder: (sheetContext) => _EmailOtpSheet(
+        authService: _authService,
+        onLogin: (loginFn) => _handleLogin(loginFn),
+      ),
     );
-    } finally {
-      emailController.dispose();
-      codeController.dispose();
-    }
-
-    // Handle login result in the page context, fully outside the modal
-    if (profile != null && mounted) {
-      context.read<UserProvider>().setUser(profile);
-      _refresh();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Login Successful')),
-      );
-    }
   }
 
   bool _isValidEmail(String value) {
