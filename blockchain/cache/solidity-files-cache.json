@@ -1,0 +1,114 @@
+{
+  "_format": "hh-sol-cache-2",
+  "files": {
+    "C:\\Users\\nitishm\\Desktop\\Nitish Side projects\\UEFA\\blockchain\\contracts\\UefaFanToken.sol": {
+      "lastModificationDate": 1772387595907,
+      "contentHash": "6b957c922830c6775f6f9a19b3061295",
+      "sourceName": "contracts/UefaFanToken.sol",
+      "solcConfig": {
+        "version": "0.8.20",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "evmVersion": "paris",
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.20"
+      ],
+      "artifacts": [
+        "UefaFanToken"
+      ]
+    },
+    "C:\\Users\\nitishm\\Desktop\\Nitish Side projects\\UEFA\\blockchain\\contracts\\UefaPredictionMarket.sol": {
+      "lastModificationDate": 1771651155292,
+      "contentHash": "e89095a6715d49020fb484fef5213b67",
+      "sourceName": "contracts/UefaPredictionMarket.sol",
+      "solcConfig": {
+        "version": "0.8.20",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "evmVersion": "paris",
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.20"
+      ],
+      "artifacts": [
+        "IERC20",
+        "UefaPredictionMarket"
+      ]
+    },
+    "C:\\Users\\nitishm\\Desktop\\Nitish Side projects\\UEFA\\blockchain\\contracts\\UefaToken.sol": {
+      "lastModificationDate": 1771651136376,
+      "contentHash": "0dfb2d50d21024039796e34f69e21664",
+      "sourceName": "contracts/UefaToken.sol",
+      "solcConfig": {
+        "version": "0.8.20",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "evmVersion": "paris",
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.20"
+      ],
+      "artifacts": [
+        "UefaToken"
+      ]
+    }
+  }
+}
